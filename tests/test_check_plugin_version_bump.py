@@ -25,7 +25,9 @@ import check_plugin_version_bump as cpvb  # noqa: E402
         ("1.2.0", "1.2.0", False),
         ("1.10.0", "1.9.0", False),
         ("1.0.0", "1.0.0-rc.1", False),
-        ("v1", "v2", True),
+        ("1.5.0", "latest", False),
+        ("v1", "1.0.0", True),
+        ("v1", "v2", False),
         ("v1", "v1", False),
     ],
 )
@@ -86,5 +88,32 @@ def test_change_with_bump_passes(repo: Path) -> None:
 def test_changelog_only_and_new_plugin_pass(repo: Path) -> None:
     (repo / "plugins" / "beta" / "CHANGELOG.md").write_text("notes")
     _write_plugin(repo, "gamma", "0.1.0")
+    _commit(repo)
+    assert cpvb.check("main", cwd=repo) == []
+
+
+def test_move_between_plugins_requires_both_to_bump(repo: Path) -> None:
+    (repo / "plugins" / "beta" / "skills").mkdir()
+    (repo / "plugins" / "alpha" / "SKILL.md").rename(repo / "plugins" / "beta" / "skills" / "SKILL.md")
+    _commit(repo)
+    errors = cpvb.check("main", cwd=repo)
+    assert len(errors) == 2
+    assert any("plugins/alpha/" in e for e in errors) and any("plugins/beta/" in e for e in errors)
+
+
+def test_valid_to_invalid_version_fails(repo: Path) -> None:
+    _write_plugin(repo, "alpha", "latest", body="v2")
+    _commit(repo)
+    errors = cpvb.check("main", cwd=repo)
+    assert len(errors) == 1 and "plugins/alpha/" in errors[0] and "not a valid SemVer" in errors[0]
+
+
+def test_invalid_to_valid_version_passes(repo: Path) -> None:
+    _write_plugin(repo, "alpha", "broken")
+    _commit(repo)
+    _git(repo, "checkout", "-q", "main")
+    _git(repo, "merge", "-q", "feature")
+    _git(repo, "checkout", "-q", "feature")
+    _write_plugin(repo, "alpha", "1.1.0", body="v2")
     _commit(repo)
     assert cpvb.check("main", cwd=repo) == []

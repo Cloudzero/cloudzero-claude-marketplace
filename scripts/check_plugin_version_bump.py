@@ -7,7 +7,9 @@ Claude Code only updates an installed plugin when its plugin.json `version`
 changes, so shipping new plugin content under an old version leaves users on
 a stale install. For every `plugins/<name>/` with changes between the merge
 base of BASE_REF and HEAD (ignoring the plugin's own CHANGELOG.md), this
-requires HEAD's version to be greater than the merge base's. New and deleted
+requires HEAD's version to be valid SemVer and greater than the merge base's (an
+unparseable base version may be replaced by any valid one). A file moved
+between plugins counts as a change to both. New and deleted
 plugins are skipped.
 
 Usage: check_plugin_version_bump.py [BASE_REF]   (default: origin/main)
@@ -53,11 +55,11 @@ def _key(version: str) -> tuple | None:
 
 
 def is_bump(old: str, new: str) -> bool:
-    """True if `new` is a higher version than `old` (SemVer); non-SemVer strings only need to differ."""
+    """True if `new` is valid SemVer and higher than `old`. Any valid `new` may replace an unparseable `old`."""
     old_key, new_key = _key(old), _key(new)
-    if old_key is None or new_key is None:
-        return old != new
-    return new_key > old_key
+    if new_key is None:
+        return False
+    return old_key is None or new_key > old_key
 
 
 def version_at(ref: str, plugin: str, cwd: Path) -> str | None:
@@ -71,13 +73,19 @@ def version_at(ref: str, plugin: str, cwd: Path) -> str | None:
 def check(base_ref: str, cwd: Path = REPO_ROOT) -> list[str]:
     """Return one error message per plugin changed since the merge base without a version bump."""
     base = git("merge-base", base_ref, "HEAD", cwd=cwd).strip()
-    paths = git("diff", "--name-only", base, "HEAD", "--", "plugins/", cwd=cwd).splitlines()
+    # --no-renames: a rename lists only its destination, so a file moved between plugins would skip the source.
+    paths = git("diff", "--name-only", "--no-renames", base, "HEAD", "--", "plugins/", cwd=cwd).splitlines()
     errors = []
     for plugin in sorted(changed_plugins(paths)):
         old, new = version_at(base, plugin, cwd), version_at("HEAD", plugin, cwd)
         if old is None or new is None:
             continue
-        if not is_bump(old, new):
+        if _key(new) is None:
+            errors.append(
+                f"plugins/{plugin}/ changed but its .claude-plugin/plugin.json version {new!r} is not a valid SemVer "
+                f"version (was {old!r} at {base_ref}); set a SemVer version higher than the old one"
+            )
+        elif not is_bump(old, new):
             errors.append(
                 f"plugins/{plugin}/ changed but its .claude-plugin/plugin.json version is still {new!r} "
                 f"(was {old!r} at {base_ref}); bump it so installed copies update"
