@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 **Plugin versions**
-- Bumped `cost-analyst` 1.2.0 → 1.5.0 and `model-right-sizer` 0.2.0 → 0.3.0. Releases 1.3.0–1.5.0 bumped only the marketplace version, and Claude Code updates an installed plugin from the plugin's own `plugin.json` version, so existing installs never picked up those releases' plugin changes.
+- Bumped `model-right-sizer` 0.2.0 → 0.3.0 and `cost-analyst` 1.2.0 → 1.5.0. Claude Code updates an installed plugin only when its own `plugin.json` version changes. Releases 1.3.0–1.5.0 shipped model-right-sizer changes under an unchanged 0.2.0, and cost-analyst's skill-frontmatter fix (#29) landed after its 1.2.0 was set, so existing installs never picked those changes up.
 - Added `scripts/check_plugin_version_bump.py`, run in CI on PRs, which fails when a plugin's files change without its `plugin.json` version being bumped. The `release` skill now checks plugin versions alongside the marketplace version instead of leaving them untouched.
 
 ### Planned
