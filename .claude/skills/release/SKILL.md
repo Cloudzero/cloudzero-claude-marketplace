@@ -92,12 +92,21 @@ already on `main` — it does not merge PRs for you.
    across plugins; follow each file's own precedent.
 
 5. **Bump `.claude-plugin/marketplace.json`'s `metadata.version`** to the
-   version from step 2. Leave every individual `plugins/*/plugin.json`
-   `version` untouched unless a plugin's own maintainer is explicitly
-   calling out a milestone for that plugin — a marketplace release and a
-   single plugin's own version are independent judgment calls (see the
-   cost-analyst 1.2.0 precedent, where only that plugin's own version
-   moved, on its own schedule).
+   version from step 2, **and bump every touched plugin's own version in
+   the same commit.** List the touched plugins with `git diff --name-only
+   <last-tag>..main -- plugins/` (a change to only a plugin's
+   `CHANGELOG.md` doesn't count). For each one whose
+   `plugins/<name>/.claude-plugin/plugin.json` `version` isn't already
+   higher than it was at the last tag (`git show
+   <last-tag>:plugins/<name>/.claude-plugin/plugin.json`), raise it by
+   SemVer on that plugin's own version line, and set the same value on
+   its `marketplace.json` `plugins[]` entry if that entry carries a
+   `version`. Claude Code decides whether to update an installed plugin
+   from the plugin's `plugin.json` version, not the marketplace's, so a
+   plugin whose content changed under an unchanged version never reaches
+   existing users (releases 1.3.0–1.5.0 shipped this way). Leave
+   untouched plugins' versions alone. CI's `plugin-version-bump` job is
+   the per-PR backstop.
 
 6. **Validate.** Run every command `CLAUDE.md` lists under "Validation"
    locally, exactly as CI runs them. All must pass before continuing —
