@@ -57,6 +57,15 @@ To add a plugin to the marketplace:
 
 CI runs `scripts/validate_plugin_manifest.py`, `scripts/validate_agent_file.py`, and `scripts/validate_skill_frontmatter.py` on every push/PR — run them locally via `uv` before opening a PR (see CLAUDE.md for the exact commands, e.g. `uv run --no-project --with pyyaml --with pytest -- pytest tests/ -q`).
 
+### Bumping Plugin Versions
+
+Any PR that changes files under `plugins/<name>/` (other than that plugin's
+`CHANGELOG.md`) must also raise `version` in
+`plugins/<name>/.claude-plugin/plugin.json`, using SemVer. Claude Code only
+updates an installed plugin when that version changes, so skipping the bump
+leaves users on the old copy. CI's `plugin-version-bump` job enforces this;
+run it locally with `uv run --no-project scripts/check_plugin_version_bump.py origin/main`.
+
 ### Cutting a Release
 
 Maintainers only. Once the PR(s) for a release are merged to `main`, invoke the

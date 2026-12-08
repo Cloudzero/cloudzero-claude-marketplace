@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+**Plugin versions**
+- Bumped `model-right-sizer` 0.2.0 → 0.3.0 and `cost-analyst` 1.2.0 → 1.5.0. Claude Code updates an installed plugin only when its own `plugin.json` version changes. Releases 1.3.0–1.5.0 shipped model-right-sizer changes under an unchanged 0.2.0, and cost-analyst's version was set to 1.2.0 in #26 (2026-04-22) before #29 (2026-07-29) changed three of its skills' frontmatter, including `optimize-triage`'s `allowed-tools` (`Task` → `Agent`). 1.2.0 installs made before #29 never picked those changes up.
+- Added `scripts/check_plugin_version_bump.py`, run in CI on PRs, which fails when a plugin's files change without its `plugin.json` version being bumped. The `release` skill now checks plugin versions alongside the marketplace version instead of leaving them untouched.
+
 ### Planned
 
 - Additional specialized skills for Reserved Instance analysis
